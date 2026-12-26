@@ -17,7 +17,7 @@ export default function Settings() {
 
   return (
     <>
-      <Title sub="Integration status, privacy and data retention.">Settings</Title>
+      <Title>Settings</Title>
       <ErrorBox message={health.error || error} />
       <section className="card">
         <h2 className="card-title">Integrations</h2>
@@ -26,7 +26,7 @@ export default function Settings() {
           const status = typeof value === 'string' ? value : value.status
           return <div key={key} className="flex justify-between border-t border-line py-2 text-sm first:border-0"><span>{NAMES[key]}{value.provider ? ` (${value.provider})` : ''}</span><Chip value={status} /></div>
         })}
-        <p className="mt-2 text-xs text-slate-500">"Configured" or "enabled" does not mean the service has been tested. Disabled checks are SKIPPED and reports show them as UNAVAILABLE. Keys are set in the .env file and are never sent to the browser.</p>
+        <p className="mt-2 text-xs text-slate-500">"Configured" means a key is present, not that the service has been tested. Keys are set in the .env file and are never sent to the browser.</p>
       </section>
       <section className="card">
         <h2 className="card-title">Privacy and redaction</h2>
@@ -39,7 +39,6 @@ export default function Settings() {
       </section>
       <section className="card">
         <h2 className="card-title">Data retention</h2>
-        <p className="mb-3 text-sm text-slate-400">Investigations are kept until you delete them. Deleted demo cases are recreated at the next backend start while demo seeding is on.</p>
         <div className="flex flex-wrap gap-2">
           <button className="btn" onClick={() => purge({ older_than_days: 30 }, 'Delete investigations older than 30 days?')}>Delete older than 30 days</button>
           <button className="btn border-red-500/50 text-red-300" onClick={() => purge({ all: true }, 'Delete ALL investigations? This cannot be undone.')}>Delete all investigations</button>

@@ -2,7 +2,7 @@ import { Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import InvestigationTable from '../components/InvestigationTable.jsx'
-import { Empty, ErrorBox, Loading, RISK, Title } from '../components/ui.jsx'
+import { ErrorBox, Loading, RISK, Title } from '../components/ui.jsx'
 import { useApi } from '../hooks/useApi.js'
 import { api } from '../services/api.js'
 
@@ -16,13 +16,7 @@ export default function Dashboard() {
     ['Critical', m.critical, 'CRITICAL CONCERN'], ['Inconclusive', m.inconclusive, 'INCONCLUSIVE']].map(([name, value, k]) => ({ name, value, fill: RISK[k] }))
   return (
     <>
-      <section className="card flex flex-wrap items-center justify-between gap-4 border-blue-500/30 p-5">
-        <div className="max-w-2xl">
-          <h1 className="text-2xl font-semibold tracking-tight">Check a job or internship offer before you trust it</h1>
-          <p className="mt-2 text-sm text-slate-400">TrustTrace links sender, domain and message signals into recruitment attack patterns, and shows the evidence behind every verdict.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">{cta}<Link to="/investigate?sample=fraud" className="btn">Inspect a demo case</Link></div>
-      </section>
+      <Title action={cta}>Dashboard</Title>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {[['Total investigations', m.total, '#3B82F6'], ['Critical / High', m.critical + m.high, '#EF4444'],
           ['Moderate', m.moderate, '#F59E0B'], ['Low / Inconclusive', m.low + m.inconclusive, '#10B981']].map(([label, value, color]) => (
@@ -41,9 +35,7 @@ export default function Dashboard() {
           </BarChart>
         </ResponsiveContainer>
       </section>
-      <section className="card"><h2 className="card-title">Recent investigations</h2>
-        {data.recent.length ? <InvestigationTable items={data.recent} /> : <Empty title="No investigations yet">Run your first one, or try a demo case.</Empty>}
-      </section>
+      <section className="card"><h2 className="card-title">Recent investigations</h2><InvestigationTable items={data.recent} /></section>
     </>
   )
 }

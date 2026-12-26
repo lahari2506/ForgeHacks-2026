@@ -133,29 +133,6 @@ def check_urlhaus(url: str, key: str, transport=None) -> dict:
         return {"status": "error", "note": "Lookup failed"}
 
 
-def check_status(name: str, result: dict) -> str:
-    """Verification state of one external check. "verified" needs a successful external lookup."""
-    if result.get("status") != "ok":
-        return "unavailable"
-    if name == "dns":
-        return "verified" if result.get("a") else "unverified"
-    if name == "tls":
-        return "verified" if result.get("valid") else "flagged"
-    if name == "rdap":
-        return "flagged" if result.get("age_days", NEW_DOMAIN_DAYS) < NEW_DOMAIN_DAYS else "verified"
-    # A reputation service not listing a URL proves nothing about it.
-    return "flagged" if result.get("listed") else "unverified"
-
-
-CHECKS = ("dns", "tls", "rdap", "safe_browsing", "urlhaus")
-
-
-def label_checks(report: dict) -> dict:
-    for name in CHECKS:
-        report[name] = {**report[name], "verification_status": check_status(name, report[name])}
-    return report
-
-
 def analyze_url(url: str, settings: Settings, company: str | None = None, official_domain: str | None = None,
                 transport=None) -> tuple[dict, list[Finding], list[IntegrationStatus]]:
     full = with_scheme(url.strip())
@@ -176,7 +153,6 @@ def analyze_url(url: str, settings: Settings, company: str | None = None, offici
 
     if not host:
         add("suspicious_url", "Suspicious URL structure", "medium", 0.6, "The URL is malformed.")
-        label_checks(report)
         return report, findings, logs
     look = find_lookalike(host, company, official_domain) if not literal_ip(host) else None
     if look:
@@ -192,9 +168,6 @@ def analyze_url(url: str, settings: Settings, company: str | None = None, offici
         note = "Reserved documentation domain" if reserved else "Network checks disabled"
         for name in ("DNS", "TLS", "RDAP", "SafeBrowsing", "URLhaus"):
             logs.append(IntegrationStatus(integration_name=name, status="skipped", note=f"{note}: {host}"))
-        for name in CHECKS:
-            report[name] = {"status": "skipped", "note": f"{note}; not checked"}
-        label_checks(report)
         return report, findings, logs
 
     # Reputation lookups send the redacted URL to the provider; they do not contact the target.
@@ -227,7 +200,6 @@ def analyze_url(url: str, settings: Settings, company: str | None = None, offici
             except (BlockedURL, httpx.HTTPError) as exc:
                 report["final_url"] = f"not followed ({type(exc).__name__})"
 
-    label_checks(report)
     for name, key in (("DNS", "dns"), ("TLS", "tls"), ("RDAP", "rdap"), ("SafeBrowsing", "safe_browsing"), ("URLhaus", "urlhaus")):
         logs.append(IntegrationStatus(integration_name=name, status=report[key]["status"], note=f"{host}: {report[key].get('note', '')}".strip()))
     return report, findings, logs

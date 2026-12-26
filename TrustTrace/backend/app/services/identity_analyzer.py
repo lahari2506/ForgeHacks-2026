@@ -14,7 +14,7 @@ def normalise_domain(value: str | None) -> str | None:
 
 
 def analyze_identity(company: str | None, recruiter: str | None, email: str | None, urls: list[str],
-                     official_domain: str | None) -> tuple[dict, list[Finding]]:
+                     official_domain: str | None, email_is_sender: bool = True) -> tuple[dict, list[Finding]]:
     key = brand_key(company)
     supplied = normalise_domain(official_domain)
     notes: list[str] = []
@@ -34,19 +34,16 @@ def analyze_identity(company: str | None, recruiter: str | None, email: str | No
                                 severity=severity, confidence=confidence, detection_method="deterministic_check",
                                 source_module="identity_analyzer", subject=subject))
 
-    basis = "supplied" if (supplied and not key) else "configured"
-    match_note = (f"Matches {basis} official domain; does not independently confirm ownership, "
-                  "email authentication, or recruiter employment.")
-
     email_status = "unverified"
     if email_reg:
         if email_reg in official:
-            email_status = "domain_match"
+            email_status = "verified"
         elif email_reg in FREE_WEBMAIL:
             if company:
                 email_status = "flagged"
                 add("free_webmail", "Free webmail claiming an organisation", "high" if key else "medium",
-                    0.9 if key else 0.6, email, f"The sender claims to represent {company} but writes from free webmail.", email_reg)
+                    0.9 if key else 0.6, email, f"The sender claims to represent {company} but writes from free webmail." if email_is_sender
+                    else f"The content claims to represent {company} but gives a free webmail contact address.", email_reg)
         elif official:
             email_status = "flagged"
             add("email_domain_mismatch", "Email / company domain mismatch", "high", 0.85 if key else 0.7, email,
@@ -63,20 +60,21 @@ def analyze_identity(company: str | None, recruiter: str | None, email: str | No
             continue
         reg = registrable_domain(host)
         if reg in official:
-            status = "domain_match"
+            status = "verified"
         elif reg in ATS_DOMAINS or not official:
             status = "unverified"
         else:
             status = "flagged"
             add("url_domain_mismatch", "Application URL outside official domain", "medium", 0.75, url,
                 f"'{reg}' does not match the official domain for {company}.", reg)
-        url_status.append({"url": url, "domain": reg, "status": status, "note": match_note if status == "domain_match" else ""})
+        url_status.append({"url": url, "domain": reg, "status": status})
 
     identity = {
         "company": {"value": company, "status": "unverified", "note": "Employment relationship cannot be verified automatically."},
         "recruiter": {"value": recruiter, "status": "unverified", "note": "A name alone never establishes authenticity."},
-        "email": {"value": email, "domain": email_reg, "status": email_status,
-                  "note": match_note if email_status == "domain_match" else ("No email address found." if not email else "")},
+        "email": {"value": email, "domain": email_reg, "status": email_status, "is_sender": email_is_sender and bool(email),
+                  "note": "Domain consistency only; sender addresses can be spoofed." if email_status == "verified" else
+                          ("No email address found." if not email else "")},
         "official_domains": sorted(official),
         "official_domain_source": "curated" if key else ("user_supplied" if supplied else "unknown"),
         "urls": url_status,

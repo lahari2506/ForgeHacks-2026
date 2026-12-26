@@ -1,7 +1,5 @@
 import { History, LayoutDashboard, SearchCheck, Settings, ShieldCheck } from 'lucide-react'
-import { Suspense } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
-import { Loading } from './ui.jsx'
 
 const LINKS = [['/', 'Dashboard', LayoutDashboard], ['/investigate', 'New Investigation', SearchCheck],
   ['/history', 'History', History], ['/settings', 'Settings', Settings]]
@@ -20,7 +18,7 @@ export default function Layout() {
           ))}
         </nav>
       </aside>
-      <main className="min-w-0 flex-1 p-4 md:p-6"><div className="mx-auto max-w-6xl space-y-4"><Suspense fallback={<Loading />}><Outlet /></Suspense></div></main>
+      <main className="min-w-0 flex-1 p-4 md:p-6"><div className="mx-auto max-w-6xl space-y-4"><Outlet /></div></main>
     </div>
   )
 }

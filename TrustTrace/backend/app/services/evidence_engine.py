@@ -39,13 +39,14 @@ def correlate(findings: list[Finding], identity: dict) -> list[dict]:
     url_bad = keys & {"lookalike_domain", "url_domain_mismatch"}
     domain_bad = keys & {"new_domain", "lookalike_domain", "suspicious_url", "malicious_url", "tls_issue"}
     chains = []
+    sender = "sender" if identity["email"].get("is_sender", True) else "contact email"
 
     def chain(cid, title, used, why):
         chains.append({"id": cid, "title": title, "signals": sorted(used), "explanation": why})
 
     if company and email_bad and url_bad:
         chain("impersonation_chain", "Impersonation Chain", email_bad | url_bad,
-              f"The message claims {company}, but neither the sender domain nor the link is consistent with it.")
+              f"The message claims {company}, but neither the {sender} domain nor the link is consistent with it.")
     if "upfront_payment" in keys and "urgency" in keys:
         chain("advance_fee", "Advance-Fee Recruitment Scam", {"upfront_payment", "urgency"} | email_bad,
               "An unverified recruiter combines a payment demand with time pressure.")
@@ -68,7 +69,7 @@ def build_graph(findings: list[Finding], identity: dict, chains: list[dict]) -> 
         if e not in edges:
             edges.append(e)
 
-    message = node("message", "Message", "Submitted content", "unverified")
+    message = node("message", "Message", identity.get("content_label", "Submitted content"), "unverified")
     company = recruiter = email = None
     if identity["company"]["value"]:
         company = node("company", "Company", identity["company"]["value"])
@@ -81,17 +82,20 @@ def build_graph(findings: list[Finding], identity: dict, chains: list[dict]) -> 
         edge(source, company, "CLAIMS_TO_REPRESENT")
         edge(source, company, "UNVERIFIED")
     if email:
-        edge(recruiter or message, email, "USES_ADDRESS")
+        if identity["email"].get("is_sender", True):
+            edge(recruiter or message, email, "USES_ADDRESS")
+        else:
+            edge(message, email, "MENTIONS_ADDRESS")
         if company:
             status = identity["email"]["status"]
-            edge(email, company, "MISMATCHES" if status == "flagged" else ("MATCHES" if status == "domain_match" else "UNVERIFIED"))
+            edge(email, company, "MISMATCHES" if status == "flagged" else ("MATCHES" if status == "verified" else "UNVERIFIED"))
     url_nodes = {}
     for u in identity["urls"]:
         nid = node(f"url:{u['domain']}", "ApplicationURL", u["domain"], u["status"])
         url_nodes[u["domain"]] = nid
         edge(message, nid, "LINKS_TO")
         if company:
-            edge(nid, company, {"flagged": "MISMATCHES", "domain_match": "MATCHES"}.get(u["status"], "UNVERIFIED"))
+            edge(nid, company, {"flagged": "MISMATCHES", "verified": "MATCHES"}.get(u["status"], "UNVERIFIED"))
 
     by_key: dict[str, list[str]] = {}
     for i, f in enumerate(findings):

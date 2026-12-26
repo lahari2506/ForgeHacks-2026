@@ -56,7 +56,7 @@ Restart the API after editing `.env`.
 |---|---|
 | `GET /api/health` | Status, database, integrations (no keys) |
 | `GET /api/settings` | Scoring weights |
-| `POST /api/analyze` | Full investigation, saved. Body: `message`, `url`, `input_channel`, `recruiter_name`, `claimed_company`, `official_domain` (message or url required) |
+| `POST /api/analyze` | Full investigation, saved. Body: `message`, `url`, `input_channel`, `recruiter_name`, `claimed_company`, `official_domain`; email: `sender_email`, `subject`; linkedin: `profile_url`, `profile_info`, `job_post`; whatsapp: `phone_number` (some content or url required; channel fields are rejected on other channels) |
 | `POST /api/analyze/message` | Message and AI analysis only, not saved |
 | `POST /api/analyze/url` | URL and domain analysis only, not saved |
 | `GET /api/investigations` | `page`, `page_size`, `q`, `category`; returns items, metrics, recent |
@@ -91,12 +91,3 @@ The demo links use the reserved `.example` suffix, so their network checks show 
 - Domain consistency is not authentication: sender addresses can be spoofed.
 - Safe Browsing uses the v4 Lookup API, which Google has marked deprecated. Migrate before relying on it.
 - Live LLM, Safe Browsing and URLhaus calls have not been run with real keys (only mocks and missing-key paths).
-
-## Verification states
-| State | Meaning |
-|---|---|
-| `VERIFIED` | A successful external check (DNS, TLS, RDAP). It covers only that check, never identity. |
-| `DOMAIN MATCH` | Matches the supplied or configured official domain. Not proof of ownership, email authentication or employment. |
-| `FLAGGED` | Mismatch, impersonation or threat indicator. |
-| `UNVERIFIED` | Not enough evidence. |
-| `UNAVAILABLE` | Check skipped or could not be performed. |

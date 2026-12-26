@@ -1,13 +1,10 @@
-import { lazy } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
-
-// Pages load on demand, which keeps the charting library out of the first bundle.
-const Dashboard = lazy(() => import('./pages/Dashboard.jsx'))
-const History = lazy(() => import('./pages/History.jsx'))
-const InvestigationReport = lazy(() => import('./pages/InvestigationReport.jsx'))
-const NewInvestigation = lazy(() => import('./pages/NewInvestigation.jsx'))
-const Settings = lazy(() => import('./pages/Settings.jsx'))
+import Dashboard from './pages/Dashboard.jsx'
+import History from './pages/History.jsx'
+import InvestigationReport from './pages/InvestigationReport.jsx'
+import NewInvestigation from './pages/NewInvestigation.jsx'
+import Settings from './pages/Settings.jsx'
 
 export default function App() {
   return (

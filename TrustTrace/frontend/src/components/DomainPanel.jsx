@@ -1,7 +1,7 @@
 import { Chip } from './ui.jsx'
 
 function describe(name, r) {
-  if (r.status !== 'ok') return `${r.status === 'skipped' ? 'Skipped' : 'Not completed'}: ${r.note || r.reason || 'no result'}`
+  if (r.status !== 'ok') return r.note || r.reason || ''
   if (name === 'DNS') return `A: ${r.a.length ? r.a.join(', ') : 'none'} · MX: ${r.mx.length ? 'present' : 'none'} · SPF: ${r.spf ? 'present' : 'none'}`
   if (name === 'TLS') return r.valid ? `Valid until ${r.expires} · ${r.issuer}` : `Invalid: ${r.error}`
   if (name === 'RDAP') return `Registered ${r.registered} (${r.age_days} days ago)`
@@ -23,7 +23,7 @@ export default function DomainPanel({ reports }) {
             {[['DNS', d.dns], ['TLS', d.tls], ['RDAP', d.rdap], ['Safe Browsing', d.safe_browsing], ['URLhaus', d.urlhaus]].map(([name, r]) => (
               <div key={name} className="contents">
                 <dt className="text-slate-500">{name}</dt>
-                <dd className="break-words"><Chip value={r.verification_status || 'unavailable'} /> <span className="ml-2 text-slate-400">{describe(name, r)}</span></dd>
+                <dd className="break-words"><Chip value={r.status} /> <span className="ml-2 text-slate-400">{describe(name, r)}</span></dd>
               </div>
             ))}
           </dl>
